@@ -68,11 +68,12 @@ describe('Auth (e2e)', () => {
       .set(bearer(employeeToken))
       .send({ code: 'E2E-FORBID', description: 'NO PERMITIDO', stock: 1 })
       .expect(403);
-    await request(app.getHttpServer())
+    const { body } = await request(app.getHttpServer())
       .post('/api/products')
       .set(bearer(adminToken))
       .send({ code: 'E2E-ALLOW', description: 'PERMITIDO', stock: 1 })
       .expect(201);
+    await prisma.stockMovement.deleteMany({ where: { productId: body.id } });
     await prisma.product.deleteMany({ where: { code: 'E2E-ALLOW' } });
   });
 });
