@@ -24,6 +24,7 @@ jobs:
     env:
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/ferreteria?schema=public
       DIRECT_URL: postgresql://postgres:postgres@localhost:5432/ferreteria?schema=public
+      JWT_SECRET: ci-e2e-jwt-secret-do-not-use-in-production
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
