@@ -7,7 +7,7 @@ services:
     region: virginia
     rootDir: backend
     buildCommand: npm ci && npx prisma generate && npm run build
-    startCommand: npx prisma migrate deploy && npm run start:prod
+    startCommand: npx prisma migrate deploy && npm run db:seed && npm run start:prod
     healthCheckPath: /api/health
     envVars:
       - key: NODE_VERSION
@@ -27,3 +27,15 @@ services:
         sync: false
       - key: EMAIL_FROM_NAME
         value: Ferretería Gastón
+      - key: JWT_SECRET
+        sync: false
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: ADMIN_NAME
+        sync: false
+      - key: CRON_SECRET
+        sync: false
+      - key: WEEKLY_REPORT_EMAIL
+        sync: false

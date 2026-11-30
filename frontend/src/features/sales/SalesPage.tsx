@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { useAuth } from '../auth/AuthContext'
 import { ApiError } from '../../lib/api'
 import { formatQuantity } from '../../lib/quantity'
 import { NewProductForm } from '../products/NewProductForm'
@@ -33,6 +35,10 @@ function saleErrorMessage(error: unknown): string {
 }
 
 export function SalesPage() {
+  const { user } = useAuth()
+  const canCreateProduct = user?.role === 'ADMIN'
+  const location = useLocation()
+  const navigate = useNavigate()
   const cart = useCart()
   const searchRef = useRef<HTMLInputElement>(null)
   const [submitting, setSubmitting] = useState(false)
@@ -59,15 +65,26 @@ export function SalesPage() {
     }
   }
 
-  const addProduct = (product: ProductSearchResult) => {
-    const check = checkStock(product, cart.quantityInCart(product.id) + 1)
-    if (check.level === 'error') {
-      setNotice({ kind: 'error', text: `${product.description}: ${check.message}` })
-      return
-    }
-    setNotice(null)
-    cart.addOne(product)
-  }
+  const addProduct = useCallback(
+    (product: ProductSearchResult) => {
+      const check = checkStock(product, cart.quantityInCart(product.id) + 1)
+      if (check.level === 'error') {
+        setNotice({ kind: 'error', text: `${product.description}: ${check.message}` })
+        return
+      }
+      setNotice(null)
+      cart.addOne(product)
+    },
+    [cart],
+  )
+
+  useEffect(() => {
+    const state = location.state as { addProduct?: ProductSearchResult } | null
+    if (!state?.addProduct) return
+    addProduct(state.addProduct)
+    setNotice({ kind: 'info', text: `«${state.addProduct.description}» agregado desde Productos.` })
+    navigate(location.pathname, { replace: true, state: {} })
+  }, [location.pathname, location.state, addProduct, navigate])
 
   const confirmSale = useCallback(async () => {
     if (!cart.lines.length || hasBlockingLine(cart.lines) || submitting) return
@@ -108,6 +125,7 @@ export function SalesPage() {
         <ProductSearch
           inputRef={searchRef}
           onSelect={addProduct}
+          canCreateProduct={canCreateProduct}
           onCreateRequest={(text) => setNewProduct(newProductDraft(text))}
         />
         <p className="mt-3 text-xs text-slate-500">

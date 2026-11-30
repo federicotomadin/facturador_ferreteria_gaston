@@ -5,6 +5,7 @@ import { App } from 'supertest/types.js';
 import { AppModule } from './../src/app.module.js';
 import { configureApp } from './../src/app.setup.js';
 import { PrismaService } from './../src/prisma/prisma.service.js';
+import { bearer, loginAs, seedE2eUsers, E2E_ADMIN_EMAIL, E2E_ADMIN_PASSWORD } from './e2e-auth.js';
 
 // Requires the local database: `docker compose up -d` at the repo root
 const CODE_PREFIX = 'E2E-';
@@ -16,6 +17,7 @@ describe('Products search and sales (e2e)', () => {
   let pipe: { id: number };
   let unpriced: { id: number };
   let hose: { id: number };
+  let authHeader: { Authorization: string };
 
   const cleanUp = async () => {
     const products = await prisma.product.findMany({
@@ -38,6 +40,9 @@ describe('Products search and sales (e2e)', () => {
     app = configureApp(moduleRef.createNestApplication());
     await app.init();
     prisma = app.get(PrismaService);
+    await seedE2eUsers(prisma);
+    const token = await loginAs(app, E2E_ADMIN_EMAIL, E2E_ADMIN_PASSWORD);
+    authHeader = bearer(token);
     await cleanUp();
 
     [hammer, pipe, unpriced, hose] = await Promise.all([
@@ -68,6 +73,7 @@ describe('Products search and sales (e2e)', () => {
     it('finds a product by its scanned code, with or without Code 39 asterisks', async () => {
       const { body } = await request(app.getHttpServer())
         .get('/api/products/search')
+        .set(authHeader)
         .query({ q: `*${CODE_PREFIX}001*` })
         .expect(200);
       expect(body[0]).toMatchObject({ code: `${CODE_PREFIX}001`, salePrice: '1500.5', stock: 10 });
@@ -76,13 +82,18 @@ describe('Products search and sales (e2e)', () => {
     it('matches every word of the description ignoring case and accents', async () => {
       const { body } = await request(app.getHttpServer())
         .get('/api/products/search')
+        .set(authHeader)
         .query({ q: 'cano e2e' })
         .expect(200);
       expect(body.map((p: { code: string }) => p.code)).toEqual([`${CODE_PREFIX}002`]);
     });
 
     it('rejects an empty query', () => {
-      return request(app.getHttpServer()).get('/api/products/search').query({ q: '' }).expect(400);
+      return request(app.getHttpServer())
+        .get('/api/products/search')
+        .set(authHeader)
+        .query({ q: '' })
+        .expect(400);
     });
   });
 
@@ -90,6 +101,7 @@ describe('Products search and sales (e2e)', () => {
     it('decrements stock, logs movements and returns the remaining stock per product', async () => {
       const { body } = await request(app.getHttpServer())
         .post('/api/sales')
+        .set(authHeader)
         .send({
           // Same product twice must be merged into one line
           items: [
@@ -123,6 +135,7 @@ describe('Products search and sales (e2e)', () => {
       const hammerStock = await stockOf(hammer.id);
       await request(app.getHttpServer())
         .post('/api/sales')
+        .set(authHeader)
         .send({
           items: [
             { productId: hammer.id, quantity: 1 },
@@ -137,6 +150,7 @@ describe('Products search and sales (e2e)', () => {
     it('allows products without a sale price (stock control only)', async () => {
       const { body } = await request(app.getHttpServer())
         .post('/api/sales')
+        .set(authHeader)
         .send({ items: [{ productId: unpriced.id, quantity: 1 }] })
         .expect(201);
       expect(body.total).toBe('0');
@@ -146,6 +160,7 @@ describe('Products search and sales (e2e)', () => {
     it('sells decimal quantities of products sold by length', async () => {
       const { body } = await request(app.getHttpServer())
         .post('/api/sales')
+        .set(authHeader)
         .send({ items: [{ productId: hose.id, quantity: 1.5 }] })
         .expect(201);
       expect(body.total).toBe('500');
@@ -156,6 +171,7 @@ describe('Products search and sales (e2e)', () => {
     it.each([0, -1, 1.2345])('rejects quantity %s', async (quantity) => {
       await request(app.getHttpServer())
         .post('/api/sales')
+        .set(authHeader)
         .send({ items: [{ productId: hammer.id, quantity }] })
         .expect(400);
     });
@@ -165,6 +181,7 @@ describe('Products search and sales (e2e)', () => {
       const sell = () =>
         request(app.getHttpServer())
           .post('/api/sales')
+          .set(authHeader)
           .send({ items: [{ productId: pipe.id, quantity: 1 }] });
 
       const statuses = (await Promise.all([sell(), sell(), sell()])).map((r) => r.status).sort((a, b) => a - b);

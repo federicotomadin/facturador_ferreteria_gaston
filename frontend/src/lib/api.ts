@@ -1,4 +1,8 @@
+import { getStoredToken, setStoredToken } from './auth-storage'
+
 const API_URL = import.meta.env.VITE_API_URL
+
+type ApiFetchInit = RequestInit & { skipAuth?: boolean }
 
 export class ApiError extends Error {
   readonly status: number
@@ -10,11 +14,21 @@ export class ApiError extends Error {
   }
 }
 
-export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
+export async function apiFetch<T>(path: string, init: ApiFetchInit = {}): Promise<T> {
+  const { skipAuth, ...requestInit } = init
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' }
+  if (!skipAuth) {
+    const token = getStoredToken()
+    if (token) headers.Authorization = `Bearer ${token}`
+  }
   const response = await fetch(`${API_URL}${path}`, {
-    ...init,
-    headers: { 'Content-Type': 'application/json', ...init.headers },
+    ...requestInit,
+    headers: { ...headers, ...(requestInit.headers as Record<string, string> | undefined) },
   })
+
+  if (response.status === 401 && !skipAuth) {
+    setStoredToken(null)
+  }
 
   if (!response.ok) {
     const body = await response.json().catch(() => null)

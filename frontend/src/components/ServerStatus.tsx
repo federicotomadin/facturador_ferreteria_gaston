@@ -19,7 +19,7 @@ export function ServerStatus() {
 
     const check = async () => {
       try {
-        await apiFetch('/health')
+        await apiFetch('/health', { skipAuth: true })
         if (!cancelled) setStatus('online')
         clearTimeout(wakingTimer)
       } catch {

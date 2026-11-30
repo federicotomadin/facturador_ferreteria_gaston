@@ -128,8 +128,8 @@ Categorías (clasificación automática por palabras clave, reglas en `backend/p
 
 El script de importación genera `import-review.csv` con todos los problemas encontrados, para que Gastón los revise.
 
-### Planilla de stock (la de la captura)
+### Planilla de stock (`28-09-2026 LISTA FERRETERIA ROOFTECH.xlsx`)
 
 - Columnas: `Código`, `Producto`, `Cód. Prov`, `Prov`, `Cantidad`, `Ventas`, `Saldo`, `Costo`.
-- TODO: conseguir este archivo. Es el que tiene el stock actual (`Saldo`) y el costo. Se cruza con la lista de precios por `Código`.
-- TODO: ¿la lista de 4.500 productos está en otro archivo u hoja?
+- Importada: el stock se carga desde `Saldo` (revisar si Gastón prefiere `Cantidad`).
+- **Stand-by (Gastón, nov 2026):** los 11 pares con el mismo código en dos productos distintos se dejan como están. No se corrigen por ahora. El import ya carga uno de cada par y deja el otro afuera; el Excel "A CORREGIR" documenta cuáles son.

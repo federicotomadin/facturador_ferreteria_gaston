@@ -5,6 +5,7 @@ import { App } from 'supertest/types.js';
 import { AppModule } from './../src/app.module.js';
 import { configureApp } from './../src/app.setup.js';
 import { PrismaService } from './../src/prisma/prisma.service.js';
+import { bearer, loginAs, seedE2eUsers, E2E_ADMIN_EMAIL, E2E_ADMIN_PASSWORD } from './e2e-auth.js';
 
 // Requires the local database: `docker compose up -d` at the repo root
 const CODE_PREFIX = 'E2E-NEW-';
@@ -12,6 +13,7 @@ const CODE_PREFIX = 'E2E-NEW-';
 describe('Product creation (e2e)', () => {
   let app: INestApplication<App>;
   let prisma: PrismaService;
+  let authHeader: { Authorization: string };
 
   const cleanUp = async () => {
     const products = await prisma.product.findMany({
@@ -28,6 +30,9 @@ describe('Product creation (e2e)', () => {
     app = configureApp(moduleRef.createNestApplication());
     await app.init();
     prisma = app.get(PrismaService);
+    await seedE2eUsers(prisma);
+    const token = await loginAs(app, E2E_ADMIN_EMAIL, E2E_ADMIN_PASSWORD);
+    authHeader = bearer(token);
     await cleanUp();
     await prisma.category.upsert({
       where: { slug: 'tools' },
@@ -41,7 +46,8 @@ describe('Product creation (e2e)', () => {
     await app.close();
   });
 
-  const create = (body: object) => request(app.getHttpServer()).post('/api/products').send(body);
+  const create = (body: object) =>
+    request(app.getHttpServer()).post('/api/products').set(authHeader).send(body);
 
   it('creates a scanned product with its opening stock and an ENTRY movement', async () => {
     const category = await prisma.category.findUniqueOrThrow({ where: { slug: 'tools' } });
@@ -70,6 +76,7 @@ describe('Product creation (e2e)', () => {
 
     const { body: found } = await request(app.getHttpServer())
       .get('/api/products/search')
+      .set(authHeader)
       .query({ q: `${CODE_PREFIX}001` })
       .expect(200);
     expect(found[0]).toMatchObject({ id: body.id, stock: 12.5 });
@@ -102,7 +109,7 @@ describe('Product creation (e2e)', () => {
   });
 
   it('lists categories by name', async () => {
-    const { body } = await request(app.getHttpServer()).get('/api/categories').expect(200);
+    const { body } = await request(app.getHttpServer()).get('/api/categories').set(authHeader).expect(200);
     expect(body).toEqual(expect.arrayContaining([{ id: expect.any(Number), name: 'Herramientas' }]));
     const names = body.map((c: { name: string }) => c.name);
     expect(names).toEqual([...names].sort((a: string, b: string) => a.localeCompare(b)));

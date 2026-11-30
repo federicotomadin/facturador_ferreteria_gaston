@@ -8,6 +8,7 @@ import type { ProductSearchResult } from './types'
 interface ProductSearchProps {
   inputRef: RefObject<HTMLInputElement | null>
   onSelect: (product: ProductSearchResult) => void
+  canCreateProduct?: boolean
   // Offered when nothing matches (e.g. a scanned code that isn't in the catalog yet)
   onCreateRequest: (text: string) => void
 }
@@ -17,7 +18,12 @@ const MIN_QUERY_LENGTH = 2
 // The scanner may send the Code 39 delimiters ("*00001*")
 const normalizeCode = (text: string) => text.replace(/^\*+|\*+$/g, '').toLowerCase()
 
-export function ProductSearch({ inputRef, onSelect, onCreateRequest }: ProductSearchProps) {
+export function ProductSearch({
+  inputRef,
+  onSelect,
+  onCreateRequest,
+  canCreateProduct = false,
+}: ProductSearchProps) {
   const [query, setQuery] = useState('')
   const [results, setResults] = useState<ProductSearchResult[]>([])
   const [resultsFor, setResultsFor] = useState('')
@@ -77,6 +83,7 @@ export function ProductSearch({ inputRef, onSelect, onCreateRequest }: ProductSe
   }
 
   const requestCreate = (text: string) => {
+    if (!canCreateProduct) return
     clear()
     onCreateRequest(text)
   }
@@ -158,13 +165,17 @@ export function ProductSearch({ inputRef, onSelect, onCreateRequest }: ProductSe
       {notFound && (
         <div className="mt-2 flex flex-wrap items-center gap-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3">
           <p className="text-amber-900">No se encontró ningún producto para «{notFound}».</p>
-          <button
-            type="button"
-            onClick={() => requestCreate(notFound)}
-            className="rounded-lg bg-sky-600 px-4 py-2 font-semibold text-white hover:bg-sky-700"
-          >
-            Crear producto (Enter)
-          </button>
+          {canCreateProduct ? (
+            <button
+              type="button"
+              onClick={() => requestCreate(notFound)}
+              className="rounded-lg bg-sky-600 px-4 py-2 font-semibold text-white hover:bg-sky-700"
+            >
+              Crear producto (Enter)
+            </button>
+          ) : (
+            <p className="text-sm text-amber-800">Pedile a un administrador que lo cargue en el catálogo.</p>
+          )}
         </div>
       )}
 

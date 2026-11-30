@@ -71,9 +71,31 @@ npm run lint
 
 ## Deploy
 
-1. **Supabase**: create a project and copy both pooler connection strings (see `backend/.env.example`).
-2. **Render**: New > Blueprint, pick this repo; it reads `render.yaml`. Fill in `DATABASE_URL`,
-   `DIRECT_URL` and `FRONTEND_URL`. Migrations run on every start.
-3. **GitHub Pages**: Settings > Pages > Source: GitHub Actions. Add the repository variable
-   `VITE_API_URL` (e.g. `https://ferreteria-api.onrender.com/api`). Every push to `main` that
-   touches `frontend/` redeploys.
+1. **Supabase**: Project → **Connect** → copy **Session pooler** into `DIRECT_URL` and **Transaction
+   pooler** into `DATABASE_URL` (paste the whole string; replace only the password placeholder).
+   If the app reports `(ENOTFOUND) tenant/user postgres.<ref> not found`, the pooler host or
+   `postgres.<project-ref>` username does not match the dashboard — it is usually not the password.
+   Encode reserved characters in the password in the URL (`*` → `%2A`).
+2. **Render**: Dashboard → **New** → **Blueprint** → this repo (`render.yaml`). Set at least:
+   `DATABASE_URL`, `DIRECT_URL`, `FRONTEND_URL`, `JWT_SECRET` (e.g. `openssl rand -base64 48`),
+   `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME` (seed runs on start). Optional: `BREVO_API_KEY` +
+   `EMAIL_FROM_ADDRESS` for forgot-password email. After deploy, `GET /api/health` should return
+   `{"status":"ok"}` (not 404).
+3. **GitHub Pages**: Settings → Pages → GitHub Actions. Repository variable `VITE_API_URL` =
+   `https://<your-render-service>.onrender.com/api` (include `/api`). `FRONTEND_URL` on Render must
+   list the Pages origin (comma-separated if you use more than one).
+4. **Weekly report email** (optional): set `CRON_SECRET` on Render and as repo secret `CRON_SECRET`
+   (same value). The workflow `.github/workflows/weekly-report.yml` calls
+   `POST /api/reports/weekly-email/dispatch` every Monday. Without Brevo, use **Reportes → Enviar por
+   email** only after configuring `BREVO_API_KEY` and `EMAIL_FROM_ADDRESS`.
+
+### Local DB while fixing Supabase
+
+```bash
+docker compose up -d
+cd backend
+# In .env, comment the Supabase URLs and uncomment the localhost:5433 pair from .env.example
+npm run db:migrate   # or: npx prisma migrate deploy
+npm run db:seed
+npm run start:dev
+```

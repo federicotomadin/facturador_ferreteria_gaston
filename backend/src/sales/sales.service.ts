@@ -8,7 +8,7 @@ import { mergeItems } from './merge-items.js';
 export class SalesService {
   constructor(private readonly prisma: PrismaService) {}
 
-  create(dto: CreateSaleDto) {
+  create(dto: CreateSaleDto, userId: number) {
     const items = mergeItems(dto.items);
 
     return this.prisma.$transaction(async (tx) => {
@@ -47,6 +47,7 @@ export class SalesService {
 
       const sale = await tx.sale.create({
         data: {
+          userId,
           total: lines.reduce((sum, l) => sum.add(l.subtotal), new Prisma.Decimal(0)),
           items: {
             create: lines.map((l) => ({
