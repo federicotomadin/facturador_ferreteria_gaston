@@ -104,8 +104,10 @@ model StockMovement {
   // Positive adds stock, negative removes it
   quantity   Decimal      @db.Decimal(12, 3)
   stockAfter Decimal      @db.Decimal(12, 3)
-  note       String?
-  userId     Int?
+  note         String?
+  // Supplier delivery note number (remito) for stock entries
+  remitoNumber String?
+  userId       Int?
   saleId     Int?
   createdAt  DateTime     @default(now())
 

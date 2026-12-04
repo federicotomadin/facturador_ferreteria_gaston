@@ -52,15 +52,29 @@ describe('Products catalog and stock (e2e)', () => {
     await request(app.getHttpServer())
       .post('/api/stock/movements')
       .set(authHeader)
-      .send({ productId, type: 'ENTRY', quantity: 3, note: 'e2e restock' })
+      .send({
+        productId,
+        type: 'ENTRY',
+        quantity: 3,
+        note: 'e2e restock',
+        remitoNumber: 'REM-001',
+      })
       .expect(201)
-      .expect((res) => expect(res.body.product.stock).toBe(8));
+      .expect((res) => {
+        expect(res.body.product.stock).toBe(8);
+        expect(res.body.movement.remitoNumber).toBe('REM-001');
+      });
 
     const { body } = await request(app.getHttpServer())
       .get('/api/stock/movements')
       .set(authHeader)
       .query({ productId })
       .expect(200);
-    expect(body.items[0]).toMatchObject({ type: 'ENTRY', quantity: 3, note: 'e2e restock' });
+    expect(body.items[0]).toMatchObject({
+      type: 'ENTRY',
+      quantity: 3,
+      note: 'e2e restock',
+      remitoNumber: 'REM-001',
+    });
   });
 });

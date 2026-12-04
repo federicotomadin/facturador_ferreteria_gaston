@@ -1,6 +1,8 @@
 import { type FormEvent, useEffect, useState } from 'react'
 import { ApiError } from '../../lib/api'
 import { parseQuantity } from '../../lib/quantity'
+import { createStockMovement } from '../stock/api'
+import { getProduct } from './api'
 import type { Category } from './api'
 import { listCategories, updateProduct } from './api'
 import type { ProductCatalogItem } from './types'
@@ -21,8 +23,12 @@ export function ProductEditPanel({ product, onUpdated, onClose, onAddToSale }: P
   const [minStock, setMinStock] = useState(String(product.minStock))
   const [categoryId, setCategoryId] = useState(product.categoryId ? String(product.categoryId) : '')
   const [active, setActive] = useState(product.active)
+  const [remitoNumber, setRemitoNumber] = useState('')
+  const [receivedQty, setReceivedQty] = useState('')
   const [error, setError] = useState<string | null>(null)
+  const [success, setSuccess] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
+  const [receiving, setReceiving] = useState(false)
 
   useEffect(() => {
     listCategories().then(setCategories, () => setCategories([]))
@@ -36,7 +42,10 @@ export function ProductEditPanel({ product, onUpdated, onClose, onAddToSale }: P
     setMinStock(String(product.minStock))
     setCategoryId(product.categoryId ? String(product.categoryId) : '')
     setActive(product.active)
+    setRemitoNumber('')
+    setReceivedQty('')
     setError(null)
+    setSuccess(null)
   }, [product])
 
   const onSubmit = async (event: FormEvent) => {
@@ -59,6 +68,7 @@ export function ProductEditPanel({ product, onUpdated, onClose, onAddToSale }: P
 
     setSaving(true)
     setError(null)
+    setSuccess(null)
     try {
       const next = await updateProduct(product.id, {
         description: description.trim(),
@@ -70,10 +80,45 @@ export function ProductEditPanel({ product, onUpdated, onClose, onAddToSale }: P
         active,
       })
       onUpdated(next)
+      setSuccess('Datos del producto guardados.')
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'No se pudo guardar.')
     } finally {
       setSaving(false)
+    }
+  }
+
+  const onReceive = async () => {
+    const qty = parseQuantity(receivedQty)
+    const remito = remitoNumber.trim()
+    if (!remito) {
+      setError('Ingresá el número de remito.')
+      return
+    }
+    if (qty === null || qty <= 0) {
+      setError('Ingresá la cantidad recibida (mayor a 0).')
+      return
+    }
+    setReceiving(true)
+    setError(null)
+    setSuccess(null)
+    try {
+      await createStockMovement({
+        productId: product.id,
+        type: 'ENTRY',
+        quantity: qty,
+        remitoNumber: remito,
+      })
+      const next = await getProduct(product.id)
+      onUpdated(next)
+      setStock(String(next.stock))
+      setRemitoNumber('')
+      setReceivedQty('')
+      setSuccess(`Ingreso registrado: +${qty} (remito ${remito}).`)
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'No se pudo registrar el ingreso.')
+    } finally {
+      setReceiving(false)
     }
   }
 
@@ -88,6 +133,44 @@ export function ProductEditPanel({ product, onUpdated, onClose, onAddToSale }: P
           Cerrar
         </button>
       </div>
+
+      <fieldset className="mb-6 rounded-lg border border-emerald-200 bg-emerald-50/50 p-4">
+        <legend className="px-1 text-sm font-semibold text-emerald-900">Recibir mercadería (remito)</legend>
+        <p className="mb-3 text-sm text-emerald-800">
+          Sumá al stock la cantidad que llegó sin cambiar el resto de los datos del producto.
+        </p>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <label className="block">
+            <span className="text-sm font-medium">Número de remito</span>
+            <input
+              value={remitoNumber}
+              onChange={(e) => setRemitoNumber(e.target.value)}
+              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2"
+              placeholder="Ej. 00012345"
+            />
+          </label>
+          <label className="block">
+            <span className="text-sm font-medium">Cantidad recibida</span>
+            <input
+              inputMode="decimal"
+              value={receivedQty}
+              onChange={(e) => setReceivedQty(e.target.value)}
+              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2"
+              placeholder="Ej. 10"
+            />
+          </label>
+          <div className="flex items-end">
+            <button
+              type="button"
+              disabled={receiving}
+              onClick={() => void onReceive()}
+              className="w-full rounded-lg bg-emerald-600 px-4 py-2 font-semibold text-white hover:bg-emerald-700 disabled:opacity-60 sm:w-auto"
+            >
+              {receiving ? 'Registrando…' : 'Registrar ingreso'}
+            </button>
+          </div>
+        </div>
+      </fieldset>
 
       <form className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" onSubmit={(e) => void onSubmit(e)}>
         <label className="sm:col-span-2 lg:col-span-3 block">
@@ -115,13 +198,14 @@ export function ProductEditPanel({ product, onUpdated, onClose, onAddToSale }: P
           </select>
         </label>
         <label className="block">
-          <span className="text-sm font-medium">Stock</span>
+          <span className="text-sm font-medium">Stock actual</span>
           <input
             inputMode="decimal"
             value={stock}
             onChange={(e) => setStock(e.target.value)}
             className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"
           />
+          <span className="text-xs text-slate-500">Para correcciones; usá el remito para ingresos.</span>
         </label>
         <label className="block">
           <span className="text-sm font-medium">Mínimo</span>
@@ -160,6 +244,11 @@ export function ProductEditPanel({ product, onUpdated, onClose, onAddToSale }: P
             {error}
           </p>
         )}
+        {success && (
+          <p role="status" className="sm:col-span-2 lg:col-span-3 text-sm text-emerald-800">
+            {success}
+          </p>
+        )}
         <div className="flex flex-wrap gap-3 sm:col-span-2 lg:col-span-3">
           <button
             type="submit"
@@ -173,7 +262,7 @@ export function ProductEditPanel({ product, onUpdated, onClose, onAddToSale }: P
               type="button"
               disabled={!product.active || product.stock < 1}
               onClick={onAddToSale}
-              className="rounded-lg bg-emerald-600 px-4 py-2 font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
+              className="rounded-lg border border-emerald-700 px-4 py-2 font-semibold text-emerald-800 hover:bg-emerald-50 disabled:opacity-50"
             >
               Agregar a la venta
             </button>

@@ -23,4 +23,10 @@ export class CreateStockMovementDto {
   @IsString()
   @MaxLength(500)
   note?: string;
+
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @MaxLength(50)
+  remitoNumber?: string;
 }

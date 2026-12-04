@@ -12,6 +12,7 @@ export interface StockMovementRow {
   quantity: number;
   stockAfter: number;
   note: string | null;
+  remitoNumber: string | null;
   createdAt: Date;
   userName: string | null;
 }
@@ -59,6 +60,7 @@ export class StockService {
           quantity: true,
           stockAfter: true,
           note: true,
+          remitoNumber: true,
           createdAt: true,
           user: { select: { name: true } },
         },
@@ -73,6 +75,7 @@ export class StockService {
         quantity: m.quantity.toNumber(),
         stockAfter: m.stockAfter.toNumber(),
         note: m.note,
+        remitoNumber: m.remitoNumber,
         createdAt: m.createdAt,
         userName: m.user?.name ?? null,
       })),
@@ -110,6 +113,7 @@ export class StockService {
         select: { id: true, code: true, description: true, stock: true, minStock: true },
       });
 
+      const remito = dto.remitoNumber?.trim() || null;
       const movement = await tx.stockMovement.create({
         data: {
           productId: product.id,
@@ -117,9 +121,18 @@ export class StockService {
           quantity: qty,
           stockAfter: nextStock,
           note: dto.note?.trim() || null,
+          remitoNumber: dto.type === MovementType.ENTRY ? remito : null,
           userId,
         },
-        select: { id: true, type: true, quantity: true, stockAfter: true, note: true, createdAt: true },
+        select: {
+          id: true,
+          type: true,
+          quantity: true,
+          stockAfter: true,
+          note: true,
+          remitoNumber: true,
+          createdAt: true,
+        },
       });
 
       return {
@@ -136,6 +149,7 @@ export class StockService {
           quantity: movement.quantity.toNumber(),
           stockAfter: movement.stockAfter.toNumber(),
           note: movement.note,
+          remitoNumber: movement.remitoNumber,
           createdAt: movement.createdAt,
         },
       };

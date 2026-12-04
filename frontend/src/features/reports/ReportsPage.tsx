@@ -30,6 +30,7 @@ export function ReportsPage() {
   const [error, setError] = useState<string | null>(null)
   const [emailStatus, setEmailStatus] = useState<string | null>(null)
   const [emailBusy, setEmailBusy] = useState(false)
+  const [salesDays, setSalesDays] = useState(7)
 
   useEffect(() => {
     listCategories().then(setCategories, () => setCategories([]))
@@ -49,11 +50,11 @@ export function ReportsPage() {
     }
   }
 
-  const loadSales = async () => {
+  const loadSales = async (days = salesDays) => {
     setLoading(true)
     setError(null)
     try {
-      setSalesReport(await fetchSalesReport(7))
+      setSalesReport(await fetchSalesReport(days))
     } catch {
       setError('No se pudo generar el resumen de ventas.')
     } finally {
@@ -64,7 +65,7 @@ export function ReportsPage() {
   const onTab = (next: 'stock' | 'sales') => {
     setTab(next)
     setError(null)
-    void (next === 'stock' ? loadStock() : loadSales())
+    void (next === 'stock' ? loadStock() : loadSales(salesDays))
   }
 
   useEffect(() => {
@@ -98,7 +99,7 @@ export function ReportsPage() {
           Stock
         </TabButton>
         <TabButton active={tab === 'sales'} onClick={() => onTab('sales')}>
-          Ventas (7 días)
+          Ventas
         </TabButton>
       </TabList>
 
@@ -155,11 +156,22 @@ export function ReportsPage() {
       )}
 
       {tab === 'sales' && (
-        <section className="flex flex-wrap gap-3 print:hidden">
+        <section className="flex flex-wrap items-end gap-3 print:hidden">
+          <label className="block">
+            <span className="text-sm font-medium">Días hacia atrás</span>
+            <input
+              type="number"
+              min={1}
+              max={90}
+              value={salesDays}
+              onChange={(e) => setSalesDays(Math.min(90, Math.max(1, Number(e.target.value) || 7)))}
+              className="mt-1 w-28 rounded-lg border border-slate-300 px-3 py-2"
+            />
+          </label>
           <button
             type="button"
             disabled={loading}
-            onClick={() => void loadSales()}
+            onClick={() => void loadSales(salesDays)}
             className="rounded-lg bg-sky-600 px-4 py-2 font-semibold text-white hover:bg-sky-700 disabled:opacity-60"
           >
             Actualizar
