@@ -19,6 +19,7 @@ export interface CartLine {
 export interface Sale {
   id: number
   total: string
+  paymentMethod: PaymentMethod
   createdAt: string
   items: {
     productId: number

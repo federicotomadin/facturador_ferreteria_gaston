@@ -7,6 +7,7 @@ import { NewProductForm } from '../products/NewProductForm'
 import { Cart } from './Cart'
 import { ProductSearch } from './ProductSearch'
 import { createSale } from './api'
+import { buildSaleTicket, printSaleTicket, SaleTicket, type SaleTicketData } from './SaleTicket'
 import { checkStock, hasBlockingLine } from './stock-check'
 import type { PaymentMethod, ProductSearchResult, Sale } from './types'
 import { useCart } from './useCart'
@@ -14,7 +15,7 @@ import { useCart } from './useCart'
 type Notice =
   | { kind: 'error'; text: string }
   | { kind: 'info'; text: string }
-  | { kind: 'success'; sale: Sale }
+  | { kind: 'success'; sale: Sale; ticket: SaleTicketData }
 
 // A scanned code has no spaces and contains digits; anything else is taken as a product name
 function newProductDraft(text: string) {
@@ -45,6 +46,7 @@ export function SalesPage() {
   const [notice, setNotice] = useState<Notice | null>(null)
   const [newProduct, setNewProduct] = useState<{ code: string; description: string } | null>(null)
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('CASH')
+  const [printTicket, setPrintTicket] = useState<SaleTicketData | null>(null)
 
   const focusSearch = () => requestAnimationFrame(() => searchRef.current?.focus())
 
@@ -92,10 +94,13 @@ export function SalesPage() {
     setSubmitting(true)
     setNotice(null)
     try {
-      const sale = await createSale(cart.lines, paymentMethod)
+      const lines = cart.lines
+      const sale = await createSale(lines, paymentMethod)
+      const ticket = buildSaleTicket(lines, sale)
       cart.clear()
       setPaymentMethod('CASH')
-      setNotice({ kind: 'success', sale })
+      setPrintTicket(ticket)
+      setNotice({ kind: 'success', sale, ticket })
     } catch (error) {
       setNotice({ kind: 'error', text: saleErrorMessage(error) })
     } finally {
@@ -120,8 +125,20 @@ export function SalesPage() {
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [confirmSale, newProduct])
 
+  useEffect(() => {
+    if (!printTicket) return
+    const frame = requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        printSaleTicket()
+        setPrintTicket(null)
+      })
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [printTicket])
+
   return (
-    <div className="grid gap-6 lg:grid-cols-[1fr_400px]">
+    <>
+    <div className="grid gap-6 print:hidden lg:grid-cols-[1fr_400px]">
       <section>
         <h1 className="mb-3 text-2xl font-semibold">Venta</h1>
         <ProductSearch
@@ -155,6 +172,12 @@ export function SalesPage() {
         />
       )}
     </div>
+    {notice?.kind === 'success' && (
+      <div className="hidden print:block">
+        <SaleTicket ticket={notice.ticket} />
+      </div>
+    )}
+    </>
   )
 }
 
@@ -188,6 +211,15 @@ function SaleNotice({ notice, onDismiss }: { notice: Notice; onDismiss: () => vo
         </p>
         <button type="button" onClick={onDismiss} aria-label="Cerrar aviso" className="text-emerald-700">
           ✕
+        </button>
+      </div>
+      <div className="mt-3 flex flex-wrap gap-3">
+        <button
+          type="button"
+          onClick={() => printSaleTicket()}
+          className="rounded-lg border border-emerald-800 bg-white px-3 py-1.5 text-sm font-semibold text-emerald-900 hover:bg-emerald-100"
+        >
+          Imprimir ticket
         </button>
       </div>
       {toRestock.length > 0 && (

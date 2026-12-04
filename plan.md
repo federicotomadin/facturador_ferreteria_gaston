@@ -35,7 +35,7 @@ Versiones: Node 24, NestJS 12, Prisma 7, React 19, Vite 8, Tailwind 4. En local,
 
 - Kit Memoprint MPE2000: impresora térmica de tickets de 80 mm + lector de código de barras.
 - El lector funciona como un teclado: "escribe" el código y manda Enter. No necesita integración especial; alcanza con que el buscador de la pantalla de venta tenga el foco.
-- Como no se emiten comprobantes, la impresora térmica no se usa por ahora. Los reportes de stock se imprimen en una impresora común.
+- Tras confirmar una venta, el navegador abre la impresión de un ticket interno de 80 mm (sin validez fiscal). Los reportes de stock se imprimen en una impresora común.
 
 ## 3. Requisitos
 

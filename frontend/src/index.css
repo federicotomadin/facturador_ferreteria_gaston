@@ -4,7 +4,18 @@
   @page {
     margin: 12mm;
   }
+  @page sale-ticket {
+    size: 80mm auto;
+    margin: 3mm;
+  }
   body {
     background: white;
+  }
+  .sale-ticket-sheet {
+    page: sale-ticket;
+    width: 72mm;
+    max-width: 72mm;
+    font-size: 11px;
+    line-height: 1.35;
   }
 }
