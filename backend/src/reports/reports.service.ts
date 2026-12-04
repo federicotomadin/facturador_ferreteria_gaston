@@ -1,7 +1,7 @@
 import { BadRequestException, Injectable, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Prisma } from '../generated/prisma/client.js';
-import { Role, SaleStatus } from '../generated/prisma/enums.js';
+import { PaymentMethod, Role, SaleStatus } from '../generated/prisma/enums.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { MailService } from '../mail/mail.service.js';
 import { addDays, defaultSalesRange, rangeBounds, zonedToday } from './report-dates.js';
@@ -92,8 +92,19 @@ export class ReportsService {
 
     const [aggregate, lowStock] = await Promise.all([
       this.prisma.$transaction(async (tx) => {
+        const baseWhere = { status: SaleStatus.COMPLETED, createdAt: { gte: from, lt: to } };
         const totals = await tx.sale.aggregate({
-          where: { status: SaleStatus.COMPLETED, createdAt: { gte: from, lt: to } },
+          where: baseWhere,
+          _count: true,
+          _sum: { total: true },
+        });
+        const cashTotals = await tx.sale.aggregate({
+          where: { ...baseWhere, paymentMethod: PaymentMethod.CASH },
+          _count: true,
+          _sum: { total: true },
+        });
+        const transferTotals = await tx.sale.aggregate({
+          where: { ...baseWhere, paymentMethod: PaymentMethod.DIGITAL_TRANSFER },
           _count: true,
           _sum: { total: true },
         });
@@ -115,6 +126,10 @@ export class ReportsService {
         return {
           saleCount: totals._count,
           totalAmount: totals._sum.total?.toString() ?? '0',
+          cashAmount: cashTotals._sum.total?.toString() ?? '0',
+          cashSaleCount: cashTotals._count,
+          transferAmount: transferTotals._sum.total?.toString() ?? '0',
+          transferSaleCount: transferTotals._count,
           lines,
         };
       }),
@@ -126,6 +141,10 @@ export class ReportsService {
       period: { from: fromDay, to: labelTo },
       saleCount: aggregate.saleCount,
       totalAmount: aggregate.totalAmount,
+      cashAmount: aggregate.cashAmount,
+      cashSaleCount: aggregate.cashSaleCount,
+      transferAmount: aggregate.transferAmount,
+      transferSaleCount: aggregate.transferSaleCount,
       lines: aggregate.lines,
       lowStock,
     };
@@ -188,6 +207,7 @@ export class ReportsService {
       <h2>Resumen de ventas</h2>
       <p>Período: ${summary.period.from} al ${summary.period.to}</p>
       <p><strong>${summary.saleCount}</strong> ventas · Total referencial: <strong>${money(summary.totalAmount)}</strong></p>
+      <p>Efectivo: <strong>${money(summary.cashAmount)}</strong> (${summary.cashSaleCount} ventas) · Transferencia: <strong>${money(summary.transferAmount)}</strong> (${summary.transferSaleCount} ventas)</p>
       <h3>Productos vendidos</h3>
       <table border="1" cellpadding="6" cellspacing="0" style="border-collapse:collapse">
         <tr><th>Código</th><th>Producto</th><th>Cant.</th><th>Subtotal</th></tr>

@@ -257,7 +257,10 @@ export function StockPage() {
                     {m.userName ? ` · ${m.userName}` : ''}
                   </p>
                   {m.remitoNumber && (
-                    <p className="text-slate-600">Remito {m.remitoNumber}</p>
+                    <p className="text-slate-600">
+                      Remito {m.remitoNumber}
+                      {m.supplierName ? ` · ${m.supplierName}` : ''}
+                    </p>
                   )}
                   {m.note && <p className="text-slate-500">{m.note}</p>}
                 </li>

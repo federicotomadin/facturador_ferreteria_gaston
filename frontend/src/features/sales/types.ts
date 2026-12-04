@@ -8,6 +8,8 @@ export interface ProductSearchResult {
   categoryName: string | null
 }
 
+export type PaymentMethod = 'CASH' | 'DIGITAL_TRANSFER'
+
 export interface CartLine {
   product: ProductSearchResult
   // 0 while the user is typing a new value in the quantity field

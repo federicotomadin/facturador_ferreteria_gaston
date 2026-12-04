@@ -11,6 +11,7 @@ import { ProductsModule } from './products/products.module.js';
 import { SalesModule } from './sales/sales.module.js';
 import { ReportsModule } from './reports/reports.module.js';
 import { StockModule } from './stock/stock.module.js';
+import { CashModule } from './cash/cash.module.js';
 
 @Module({
   imports: [
@@ -22,6 +23,7 @@ import { StockModule } from './stock/stock.module.js';
     SalesModule,
     StockModule,
     ReportsModule,
+    CashModule,
   ],
   controllers: [HealthController],
   providers: [

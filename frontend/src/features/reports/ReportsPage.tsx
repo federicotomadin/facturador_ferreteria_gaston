@@ -226,6 +226,11 @@ export function ReportsPage() {
           title="Resumen de ventas"
           subtitle={`${salesReport.period.from} al ${salesReport.period.to} · ${salesReport.saleCount} ventas · Total ${formatCurrency(salesReport.totalAmount)}`}
         >
+          <p className="mb-4 text-sm text-slate-700">
+            Efectivo: {formatCurrency(salesReport.cashAmount)} ({salesReport.cashSaleCount} ventas) ·
+            Transferencia: {formatCurrency(salesReport.transferAmount)} ({salesReport.transferSaleCount}{' '}
+            ventas)
+          </p>
           <h3 className="mb-2 font-semibold">Productos vendidos</h3>
           <ReportTable
             rows={salesReport.lines.map((l) => ({

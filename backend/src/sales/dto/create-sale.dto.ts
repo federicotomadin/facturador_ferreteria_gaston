@@ -1,5 +1,16 @@
 import { Type } from 'class-transformer';
-import { ArrayMaxSize, ArrayMinSize, IsArray, IsInt, IsNumber, Max, Min, ValidateNested } from 'class-validator';
+import {
+  ArrayMaxSize,
+  ArrayMinSize,
+  IsArray,
+  IsEnum,
+  IsInt,
+  IsNumber,
+  Max,
+  Min,
+  ValidateNested,
+} from 'class-validator';
+import { PaymentMethod } from '../../generated/prisma/enums.js';
 
 export class SaleItemDto {
   @IsInt()
@@ -14,6 +25,9 @@ export class SaleItemDto {
 }
 
 export class CreateSaleDto {
+  @IsEnum(PaymentMethod)
+  paymentMethod: PaymentMethod;
+
   @IsArray()
   @ArrayMinSize(1)
   @ArrayMaxSize(200)

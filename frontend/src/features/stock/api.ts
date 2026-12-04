@@ -18,6 +18,7 @@ export interface StockMovement {
   stockAfter: number
   note: string | null
   remitoNumber: string | null
+  supplierName: string | null
   createdAt: string
   userName: string | null
 }
@@ -49,6 +50,7 @@ export function createStockMovement(body: {
   quantity: number
   note?: string
   remitoNumber?: string
+  supplierName?: string
 }) {
   return apiFetch<{
     product: { id: number; code: string; description: string; stock: number; minStock: number }

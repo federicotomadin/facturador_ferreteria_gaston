@@ -32,6 +32,10 @@ export interface SalesReport {
   period: { from: string; to: string }
   saleCount: number
   totalAmount: string
+  cashAmount: string
+  cashSaleCount: number
+  transferAmount: string
+  transferSaleCount: number
   lines: SalesReportLine[]
   lowStock: StockReportRow[]
 }

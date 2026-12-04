@@ -24,6 +24,7 @@ export function ProductEditPanel({ product, onUpdated, onClose, onAddToSale }: P
   const [categoryId, setCategoryId] = useState(product.categoryId ? String(product.categoryId) : '')
   const [active, setActive] = useState(product.active)
   const [remitoNumber, setRemitoNumber] = useState('')
+  const [supplierName, setSupplierName] = useState('')
   const [receivedQty, setReceivedQty] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState<string | null>(null)
@@ -43,6 +44,7 @@ export function ProductEditPanel({ product, onUpdated, onClose, onAddToSale }: P
     setCategoryId(product.categoryId ? String(product.categoryId) : '')
     setActive(product.active)
     setRemitoNumber('')
+    setSupplierName('')
     setReceivedQty('')
     setError(null)
     setSuccess(null)
@@ -108,11 +110,13 @@ export function ProductEditPanel({ product, onUpdated, onClose, onAddToSale }: P
         type: 'ENTRY',
         quantity: qty,
         remitoNumber: remito,
+        supplierName: supplierName.trim() || undefined,
       })
       const next = await getProduct(product.id)
       onUpdated(next)
       setStock(String(next.stock))
       setRemitoNumber('')
+      setSupplierName('')
       setReceivedQty('')
       setSuccess(`Ingreso registrado: +${qty} (remito ${remito}).`)
     } catch (err) {
@@ -150,6 +154,15 @@ export function ProductEditPanel({ product, onUpdated, onClose, onAddToSale }: P
             />
           </label>
           <label className="block">
+            <span className="text-sm font-medium">Proveedor</span>
+            <input
+              value={supplierName}
+              onChange={(e) => setSupplierName(e.target.value)}
+              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2"
+              placeholder="Ej. Rooftech"
+            />
+          </label>
+          <label className="block">
             <span className="text-sm font-medium">Cantidad recibida</span>
             <input
               inputMode="decimal"
@@ -159,7 +172,7 @@ export function ProductEditPanel({ product, onUpdated, onClose, onAddToSale }: P
               placeholder="Ej. 10"
             />
           </label>
-          <div className="flex items-end">
+          <div className="flex items-end sm:col-span-2 lg:col-span-1">
             <button
               type="button"
               disabled={receiving}

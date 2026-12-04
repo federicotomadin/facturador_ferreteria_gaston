@@ -7,6 +7,7 @@ const NAV_ITEMS = [
   { to: '/products', label: 'Productos', adminOnly: true },
   { to: '/stock', label: 'Stock', adminOnly: true },
   { to: '/reports', label: 'Reportes', adminOnly: true },
+  { to: '/cash', label: 'Caja', adminOnly: true },
 ] as const
 
 export function Layout() {

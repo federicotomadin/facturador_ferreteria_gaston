@@ -2,12 +2,14 @@ import { useState } from 'react'
 import { formatCents, formatCurrency, toCents } from '../../lib/format'
 import { formatQuantity, parseQuantity, roundQuantity } from '../../lib/quantity'
 import { checkStock, hasBlockingLine, isBlocking } from './stock-check'
-import type { CartLine } from './types'
+import type { CartLine, PaymentMethod } from './types'
 import { lineCents } from './useCart'
 
 interface CartProps {
   lines: CartLine[]
   totalCents: number
+  paymentMethod: PaymentMethod
+  onPaymentMethodChange: (method: PaymentMethod) => void
   submitting: boolean
   onQuantityChange: (productId: number, quantity: number) => void
   onRemove: (productId: number) => void
@@ -56,6 +58,8 @@ function QuantityInput({ quantity, onChange, label, invalid }: QuantityInputProp
 export function Cart({
   lines,
   totalCents,
+  paymentMethod,
+  onPaymentMethodChange,
   submitting,
   onQuantityChange,
   onRemove,
@@ -149,6 +153,31 @@ export function Cart({
       )}
 
       <div className="border-t border-slate-200 px-4 py-4">
+        <fieldset className="mb-4">
+          <legend className="text-sm font-medium text-slate-700">Forma de pago</legend>
+          <div className="mt-2 flex flex-col gap-2 sm:flex-row">
+            <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 has-[:checked]:border-emerald-600 has-[:checked]:bg-emerald-50">
+              <input
+                type="radio"
+                name="paymentMethod"
+                checked={paymentMethod === 'CASH'}
+                onChange={() => onPaymentMethodChange('CASH')}
+                disabled={submitting}
+              />
+              <span className="text-sm">Efectivo</span>
+            </label>
+            <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 has-[:checked]:border-emerald-600 has-[:checked]:bg-emerald-50">
+              <input
+                type="radio"
+                name="paymentMethod"
+                checked={paymentMethod === 'DIGITAL_TRANSFER'}
+                onChange={() => onPaymentMethodChange('DIGITAL_TRANSFER')}
+                disabled={submitting}
+              />
+              <span className="text-sm">Transferencia digital</span>
+            </label>
+          </div>
+        </fieldset>
         <div className="flex items-baseline justify-between">
           <span className="text-slate-600">Total de referencia</span>
           <span className="text-2xl font-bold">{formatCents(totalCents)}</span>

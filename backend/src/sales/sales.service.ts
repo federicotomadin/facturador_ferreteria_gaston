@@ -48,6 +48,7 @@ export class SalesService {
       const sale = await tx.sale.create({
         data: {
           userId,
+          paymentMethod: dto.paymentMethod,
           total: lines.reduce((sum, l) => sum.add(l.subtotal), new Prisma.Decimal(0)),
           items: {
             create: lines.map((l) => ({
@@ -69,7 +70,7 @@ export class SalesService {
             },
           },
         },
-        select: { id: true, total: true, createdAt: true },
+        select: { id: true, total: true, paymentMethod: true, createdAt: true },
       });
 
       return {

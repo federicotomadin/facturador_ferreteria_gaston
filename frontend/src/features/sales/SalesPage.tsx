@@ -8,7 +8,7 @@ import { Cart } from './Cart'
 import { ProductSearch } from './ProductSearch'
 import { createSale } from './api'
 import { checkStock, hasBlockingLine } from './stock-check'
-import type { ProductSearchResult, Sale } from './types'
+import type { PaymentMethod, ProductSearchResult, Sale } from './types'
 import { useCart } from './useCart'
 
 type Notice =
@@ -44,6 +44,7 @@ export function SalesPage() {
   const [submitting, setSubmitting] = useState(false)
   const [notice, setNotice] = useState<Notice | null>(null)
   const [newProduct, setNewProduct] = useState<{ code: string; description: string } | null>(null)
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('CASH')
 
   const focusSearch = () => requestAnimationFrame(() => searchRef.current?.focus())
 
@@ -91,8 +92,9 @@ export function SalesPage() {
     setSubmitting(true)
     setNotice(null)
     try {
-      const sale = await createSale(cart.lines)
+      const sale = await createSale(cart.lines, paymentMethod)
       cart.clear()
+      setPaymentMethod('CASH')
       setNotice({ kind: 'success', sale })
     } catch (error) {
       setNotice({ kind: 'error', text: saleErrorMessage(error) })
@@ -100,7 +102,7 @@ export function SalesPage() {
       setSubmitting(false)
       searchRef.current?.focus()
     }
-  }, [cart, submitting])
+  }, [cart, paymentMethod, submitting])
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -136,6 +138,8 @@ export function SalesPage() {
       <Cart
         lines={cart.lines}
         totalCents={cart.totalCents}
+        paymentMethod={paymentMethod}
+        onPaymentMethodChange={setPaymentMethod}
         submitting={submitting}
         onQuantityChange={cart.setQuantity}
         onRemove={cart.remove}

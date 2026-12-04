@@ -8,7 +8,7 @@ import { PrismaService } from './../src/prisma/prisma.service.js';
 import { bearer, loginAs, seedE2eUsers, E2E_ADMIN_EMAIL, E2E_ADMIN_PASSWORD } from './e2e-auth.js';
 
 // Requires the local database: `docker compose up -d` at the repo root
-const CODE_PREFIX = 'E2E-';
+const CODE_PREFIX = 'E2E-SALES-';
 
 describe('Products search and sales (e2e)', () => {
   let app: INestApplication<App>;
@@ -30,7 +30,11 @@ describe('Products search and sales (e2e)', () => {
       select: { saleId: true },
     });
     const saleIds = sales.map((s) => s.saleId);
-    await prisma.stockMovement.deleteMany({ where: { productId: { in: productIds } } });
+    await prisma.stockMovement.deleteMany({
+      where: {
+        OR: [{ productId: { in: productIds } }, { saleId: { in: saleIds } }],
+      },
+    });
     await prisma.sale.deleteMany({ where: { id: { in: saleIds } } });
     await prisma.product.deleteMany({ where: { id: { in: productIds } } });
   };
@@ -103,6 +107,7 @@ describe('Products search and sales (e2e)', () => {
         .post('/api/sales')
         .set(authHeader)
         .send({
+          paymentMethod: 'CASH',
           // Same product twice must be merged into one line
           items: [
             { productId: hammer.id, quantity: 1 },
@@ -137,6 +142,7 @@ describe('Products search and sales (e2e)', () => {
         .post('/api/sales')
         .set(authHeader)
         .send({
+          paymentMethod: 'CASH',
           items: [
             { productId: hammer.id, quantity: 1 },
             { productId: pipe.id, quantity: 99 },
@@ -151,7 +157,7 @@ describe('Products search and sales (e2e)', () => {
       const { body } = await request(app.getHttpServer())
         .post('/api/sales')
         .set(authHeader)
-        .send({ items: [{ productId: unpriced.id, quantity: 1 }] })
+        .send({ paymentMethod: 'CASH', items: [{ productId: unpriced.id, quantity: 1 }] })
         .expect(201);
       expect(body.total).toBe('0');
       expect(await stockOf(unpriced.id)).toBe(4);
@@ -161,7 +167,7 @@ describe('Products search and sales (e2e)', () => {
       const { body } = await request(app.getHttpServer())
         .post('/api/sales')
         .set(authHeader)
-        .send({ items: [{ productId: hose.id, quantity: 1.5 }] })
+        .send({ paymentMethod: 'DIGITAL_TRANSFER', items: [{ productId: hose.id, quantity: 1.5 }] })
         .expect(201);
       expect(body.total).toBe('500');
       expect(body.items).toEqual([expect.objectContaining({ quantity: 1.5, stockAfter: 91 })]);
@@ -172,7 +178,7 @@ describe('Products search and sales (e2e)', () => {
       await request(app.getHttpServer())
         .post('/api/sales')
         .set(authHeader)
-        .send({ items: [{ productId: hammer.id, quantity }] })
+        .send({ paymentMethod: 'CASH', items: [{ productId: hammer.id, quantity }] })
         .expect(400);
     });
 
@@ -182,7 +188,7 @@ describe('Products search and sales (e2e)', () => {
         request(app.getHttpServer())
           .post('/api/sales')
           .set(authHeader)
-          .send({ items: [{ productId: pipe.id, quantity: 1 }] });
+          .send({ paymentMethod: 'CASH', items: [{ productId: pipe.id, quantity: 1 }] });
 
       const statuses = (await Promise.all([sell(), sell(), sell()])).map((r) => r.status).sort((a, b) => a - b);
       expect(statuses).toEqual([201, 409, 409]);
